@@ -12,10 +12,10 @@ import java.time.format.DateTimeFormatter
 
 object ChatParser {
 
-    private val MESSAGE_REGEX = Regex("""^(\d{1,2}/\d{1,2}/\d{2}), (\d{2}:\d{2}) - (.+?): (.*)$""")
-    private val SYSTEM_REGEX = Regex("""^(\d{1,2}/\d{1,2}/\d{2}), (\d{2}:\d{2}) - (.+)$""")
+    private val MESSAGE_REGEX = Regex("""^(\d{1,2}[./]\d{1,2}[./]\d{2,4}), (\d{2}:\d{2}) - (.+?): (.*)$""")
+    private val SYSTEM_REGEX = Regex("""^(\d{1,2}[./]\d{1,2}[./]\d{2,4}), (\d{2}:\d{2}) - (.+)$""")
     private val FILE_ATTACHED_REGEX = Regex("""^(.+) \(file attached\)$""")
-    private val VIEWER_NAME_REGEX = Regex("""WhatsApp Chat with (.+)\.txt""")
+    private val VIEWER_NAME_REGEX = Regex("""(?:WhatsApp Chat with|צ'אט WhatsApp עם)\s+(.+)\.txt""")
 
     fun extractViewerName(chatFileName: String): String? {
         return VIEWER_NAME_REGEX.find(chatFileName)?.groupValues?.get(1)
@@ -116,11 +116,23 @@ object ChatParser {
     }
 
     private fun parseDateTime(datePart: String, timePart: String): LocalDateTime {
-        val parts = datePart.split("/")
-        val month = parts[0].toInt()
-        val day = parts[1].toInt()
-        val yearShort = parts[2].toInt()
-        val year = if (yearShort >= 70) 1900 + yearShort else 2000 + yearShort
+        val parts = datePart.split("/", ".")
+        val isHebrew = datePart.contains(".")
+        val day: Int
+        val month: Int
+        if (isHebrew) {
+            day = parts[0].toInt()
+            month = parts[1].toInt()
+        } else {
+            month = parts[0].toInt()
+            day = parts[1].toInt()
+        }
+        val yearRaw = parts[2].toInt()
+        val year = when {
+            yearRaw >= 2000 -> yearRaw
+            yearRaw >= 70 -> 1900 + yearRaw
+            else -> 2000 + yearRaw
+        }
 
         val timeParts = timePart.split(":")
         val hour = timeParts[0].toInt()

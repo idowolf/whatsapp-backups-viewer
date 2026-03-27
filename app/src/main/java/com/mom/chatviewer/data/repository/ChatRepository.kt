@@ -26,7 +26,10 @@ object ChatRepository {
             ?.filter { it.isDirectory }
             ?.mapNotNull { folder ->
                 val chatFile = folder.listFiles()?.firstOrNull {
-                    it.name.startsWith("WhatsApp Chat with") && it.name.endsWith(".txt")
+                    it.name.endsWith(".txt") && (
+                        it.name.startsWith("WhatsApp Chat with") ||
+                        it.name.contains("צ'אט WhatsApp עם")
+                    )
                 } ?: return@mapNotNull null
 
                 val contactName = ChatParser.extractViewerName(chatFile.name) ?: folder.name
